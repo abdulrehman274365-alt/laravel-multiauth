@@ -15,6 +15,8 @@ class Workspace extends Model
         "email",
         "website",
         "phone",
+        "country",
+        "city",
         "address",
         "style",
     ];
@@ -28,6 +30,16 @@ class Workspace extends Model
         return $this->belongsToMany(User::class, 'users_roles')
             ->withPivot('role')
             ->withTimestamps();
+    }
+
+    public function invites()
+    {
+        return $this->hasMany(WorkspaceInvite::class);
+    }
+
+    public function projects()
+    {
+        return $this->hasMany(Project::class);
     }
 
 }

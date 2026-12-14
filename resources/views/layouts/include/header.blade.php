@@ -1,29 +1,137 @@
+@php
+    $workspaceName = $workspace->name ?? 'Workspace';
+    $workspaceIcon = $workspace->icon ?? '';
+    $nameParts = preg_split('/\s+/', trim($workspaceName));
+    $workspaceInitials = count($nameParts) > 1
+        ? strtoupper(substr($nameParts[0], 0, 1) . substr($nameParts[1], 0, 1))
+        : strtoupper(substr($workspaceName, 0, 2));
+@endphp
+<style>
+    body[data-sidebar=dark] .navbar-brand-box .logo-light {
+        display: flex;
+        align-items: center;
+        height: 70px;
+        line-height: 1.2;
+        text-decoration: none;
+    }
+
+    .ws-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+    }
+
+    .ws-mark {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        color: #fff;
+        background: linear-gradient(145deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.06));
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        font-size: 18px;
+        line-height: 1;
+    }
+
+    .ws-mark-text {
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+    }
+
+    .ws-copy {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        line-height: 1.15;
+    }
+
+    .ws-kicker {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.55);
+    }
+
+    .ws-name {
+        max-width: 145px;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        font-size: 14px;
+        font-weight: 600;
+        color: #fff;
+    }
+
+    .vertical-collpsed .navbar-brand-box {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding-left: 0;
+        padding-right: 0;
+    }
+</style>
 <header id="page-topbar">
     <div class="navbar-header">
         <div class="d-flex">
-            <!-- LOGO -->
             <div class="navbar-brand-box">
-                <a href="index.html" class="logo logo-dark">
+                <a href="{{ route('dashboard') }}" class="logo logo-dark">
                     <span class="logo-sm">
-                        <i class="{{ $workspace->icon }}" style="font-size:35px"></i>
+                        <span class="ws-mark">
+                            @if($workspaceIcon)
+                                <i class="{{ $workspaceIcon }}"></i>
+                            @else
+                                <span class="ws-mark-text">{{ $workspaceInitials }}</span>
+                            @endif
+                        </span>
                     </span>
                     <span class="logo-lg">
-                        <i class="{{ $workspace->icon }}" style="font-size:35px"></i>
-                        <span style="font-size:10px">{{ $workspace->name }}</span>
+                        <span class="ws-brand">
+                            <span class="ws-mark">
+                                @if($workspaceIcon)
+                                    <i class="{{ $workspaceIcon }}"></i>
+                                @else
+                                    <span class="ws-mark-text">{{ $workspaceInitials }}</span>
+                                @endif
+                            </span>
+                            <span class="ws-copy">
+                                <span class="ws-kicker">Workspace</span>
+                                <span class="ws-name" title="{{ $workspaceName }}">{{ $workspaceName }}</span>
+                            </span>
+                        </span>
                     </span>
-
                 </a>
 
                 <a href="{{ route('dashboard') }}" class="logo logo-light">
                     <span class="logo-sm">
-                        <i class="{{ $workspace->icon }}" style="font-size:35px"></i>
-
+                        <span class="ws-mark">
+                            @if($workspaceIcon)
+                                <i class="{{ $workspaceIcon }}"></i>
+                            @else
+                                <span class="ws-mark-text">{{ $workspaceInitials }}</span>
+                            @endif
+                        </span>
                     </span>
                     <span class="logo-lg">
-                        <i class="{{ $workspace->icon }}" style="font-size:35px"></i>
-                        <span style="font-size:10px">{{ $workspace->name }}</span>
+                        <span class="ws-brand">
+                            <span class="ws-mark">
+                                @if($workspaceIcon)
+                                    <i class="{{ $workspaceIcon }}"></i>
+                                @else
+                                    <span class="ws-mark-text">{{ $workspaceInitials }}</span>
+                                @endif
+                            </span>
+                            <span class="ws-copy">
+                                <span class="ws-kicker">Workspace</span>
+                                <span class="ws-name" title="{{ $workspaceName }}">{{ $workspaceName }}</span>
+                            </span>
+                        </span>
                     </span>
-
                 </a>
             </div>
 
@@ -64,7 +172,7 @@
 
             <div class="dropdown d-inline-block">
                 <button type="button" class="btn header-item noti-icon waves-effect show-logs-btn"
-                    id="page-header-notifications-dropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                    id="page-header-notifications-dropdown" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
                     <i class="ri-notification-3-line"></i>
                     <span class="noti-dot"></span>
                 </button>
@@ -89,6 +197,8 @@
                         <div class="d-none logs-empty-div text-center m-2">
                             No any recent activity
                         </div>
+
+                        <div class="workspace-invites-div"></div>
 
                         <div class="d-none logs-data-div">
 
@@ -119,11 +229,15 @@
                     <!-- item-->
                     <a class="dropdown-item" href="{{ route('user.profile') }}"><i
                             class="ri-user-line align-middle me-1"></i> Profile</a>
+                    @if(auth()->user()->user_type === 'owner')
+                        <a class="dropdown-item" href="{{ route('user.plan') }}"><i
+                                class="ri-vip-crown-line align-middle me-1"></i> My plan</a>
+                    @endif
                     <a class="dropdown-item" href="{{ route('workspaces.index') }}"><i
                             class=" ri-building-line align-middle me-1"></i> Workspaces</a>
                     <a class="dropdown-item d-block" href="{{ route('user.settings') }}"><span class="badge bg-success float-end mt-1">11</span><i
                             class="ri-settings-2-line align-middle me-1"></i> Settings</a>
-                    <a class="dropdown-item" href="{{ route('user.lock') }}">
+                    <a class="dropdown-item js-lock-screen" href="{{ route('user.lock') }}">
                         <i class="ri-lock-unlock-line align-middle me-1"></i> Lock screen
                     </a>
                     <div class="dropdown-divider"></div>

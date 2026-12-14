@@ -4,7 +4,7 @@
 <head>
 
     <meta charset="utf-8" />
-    <title>Dashboard | Appzia - Admin & Dashboard Template</title>
+    <title>Plans and pricing</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta content="Premium Multipurpose Admin & Dashboard Template" name="description" />
     <meta content="Themesdesign" name="author" />
@@ -42,7 +42,6 @@
     <main class="site-main" data-bs-spy="scroll" data-bs-target="#siteMenu" data-bs-root-margin="0px"
         data-bs-smooth-scroll="true" tabindex="0">
         @yield('content')
-        @include('layouts.static.footer')
     </main>
     @include('layouts.include.scripts')
 

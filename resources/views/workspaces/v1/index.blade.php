@@ -145,77 +145,190 @@
 
 
     <style>
-        :root {
-            --primary: #04A2B3;
-            --secondary: #3C4957;
-            --dark-bg: #323C48;
+        * {
+            box-sizing: border-box;
         }
 
         body {
-            background: #eef1f6;
-            font-family: "Inter", sans-serif;
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Segoe UI", system-ui, sans-serif;
+            color: #0f172a;
+            background:
+                radial-gradient(900px 480px at 50% -10%, rgba(148, 163, 184, 0.28), transparent 60%),
+                #0f172a;
         }
 
-        /* Header Section — Gradient using primary + darker tint */
-        .header-section {
-            background: linear-gradient(135deg, var(--primary), #067e8b);
-            padding: 35px 20px;
-            border-radius: 5px;
-            color: white;
-            margin-bottom: 25px;
-            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.1);
+        .ws-screen {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 48px 20px 36px;
         }
 
-        /* Scroll Wrapper */
-        .workspace-wrapper {
-            max-height: 450px;
-            overflow-y: auto;
-            padding-right: 5px;
-
-            /* Hide scrollbars */
-            scrollbar-width: none;
-            -ms-overflow-style: none;
+        .ws-head {
+            text-align: center;
+            margin-bottom: 28px;
         }
 
-        .workspace-wrapper::-webkit-scrollbar {
-            display: none;
+        .ws-brand {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            color: #e2e8f0;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
         }
 
-        /* Workspace Cards */
-        .workspace-card {
+        .ws-mark {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+        }
+
+        .ws-head h1 {
+            margin: 16px 0 6px;
+            color: #fff;
+            font-size: 28px;
+            font-weight: 600;
+        }
+
+        .ws-head p {
+            margin: 0;
+            color: #94a3b8;
+            font-size: 14px;
+        }
+
+        .ws-panel {
+            width: min(980px, 100%);
+            background: #fff;
+            border-radius: 20px;
+            padding: 24px;
+            box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
+            min-height: 220px;
+        }
+
+        .ws-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            height: 100%;
+            min-height: 148px;
+            padding: 22px 12px;
             border-radius: 16px;
-            background: white;
-            transition: 0.25s ease;
-            border: 1px solid #f1f1f1;
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+            cursor: pointer;
+            text-align: center;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
         }
 
-        .workspace-card:hover {
-            transform: translateY(-6px);
-            box-shadow: 0 12px 26px rgba(0, 0, 0, 0.08);
-            background: #ffffff;
-            border-color: var(--primary);
+        .ws-card:hover {
+            transform: translateY(-3px);
+            border-color: #0f172a;
+            background: #fff;
+            box-shadow: 0 12px 24px rgba(15, 23, 42, 0.08);
         }
 
-        /* Icon color uses your primary */
-        .workspace-card i {
-            color: var(--primary);
+        .ws-card-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 14px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: #0f172a;
+            color: #fff;
+            font-size: 20px;
         }
 
-        /* Active selection */
-        .selected-card {
-            border: 2px solid var(--primary) !important;
-            background: rgba(4, 162, 179, 0.08) !important;
-            transform: translateY(-4px);
-            box-shadow: 0 8px 18px rgba(4, 162, 179, 0.15);
+        .ws-card-copy {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
         }
 
-        /* Secondary text tone */
-        .text-secondary-custom {
-            color: var(--secondary) !important;
+        .ws-card-name {
+            font-weight: 600;
+            font-size: 14px;
+            color: #0f172a;
+            line-height: 1.3;
         }
 
-        .workspace-container {
-            max-width: 1150px;
+        .ws-card-role {
+            font-size: 12px;
+            font-weight: 500;
+            line-height: 1.2;
+            color: #64748b;
+        }
+
+        .ws-empty {
+            text-align: center;
+            padding: 48px 16px;
+            color: #64748b;
+        }
+
+        .ws-empty i {
+            font-size: 28px;
+            color: #0f172a;
+        }
+
+        .ws-empty h2 {
+            margin: 12px 0 6px;
+            font-size: 18px;
+            color: #0f172a;
+        }
+
+        .ws-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .ws-btn {
+            height: 42px;
+            padding: 0 16px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: transparent;
+            color: #e2e8f0;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .ws-btn:hover {
+            color: #fff;
+            border-color: rgba(255, 255, 255, 0.4);
+        }
+
+        .ws-btn.solid {
+            background: #fff;
+            color: #0f172a;
+            border-color: #fff;
+        }
+
+        .ws-btn.solid:hover {
+            background: #e2e8f0;
+            color: #0f172a;
         }
 
         .loading-screen {
@@ -224,7 +337,7 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background-color: rgba(255, 255, 255, 0.5);
+            background-color: rgba(15, 23, 42, 0.55);
             display: flex;
             justify-content: center;
             align-items: center;
@@ -257,8 +370,8 @@
 
         /* Highlight selected icon */
         .icon-option:has(input:checked) {
-            border-color: #04a2b3;
-            background: #e7f1ff;
+            border-color: #0f172a;
+            background: #f1f5f9;
         }
 
         .add-workspace-modal .modal-dialog {
@@ -269,6 +382,14 @@
             max-height: 90vh;
             display: flex;
             flex-direction: column;
+            border: 0;
+            border-radius: 18px;
+            overflow: hidden;
+        }
+
+        .add-workspace-modal .btn-primary {
+            background: #0f172a;
+            border-color: #0f172a;
         }
 
         .add-workspace-modal .modal-body {
@@ -291,58 +412,50 @@
 <body>
     <div class="loading-screen d-none">
         <div class="loading-content text-center">
-            <i class="fa-solid fa-spinner fa-spin-pulse" style="font-size: 100px;"></i>
+            <i class="fa-solid fa-spinner fa-spin-pulse" style="font-size: 42px; color: #fff;"></i>
         </div>
     </div>
-    <div class="container py-5 d-flex justify-content-center">
-        <div class="workspace-container w-100">
-
-            <!-- Modern Gradient Header -->
-            <div class="header-section text-center mb-4">
-                <h2 class="fw-bold mb-1">Your Workspaces</h2>
-                <p class="opacity-75 mb-0">Select the workspace you want to work on</p>
+    <main class="ws-screen">
+        <header class="ws-head">
+            <div class="ws-brand">
+                <span class="ws-mark"><i class="fa-solid fa-building"></i></span>
+                <span>Workspace</span>
             </div>
+            <h1>Choose a workspace</h1>
+            <p>Signed in as {{ auth()->user()->name }}</p>
+        </header>
 
-            <!-- Scrollable Workspaces -->
-            <div class="card shadow-sm border-0 p-4 workspace-wrapper mx-auto">
-
-                <div class="loading-div d-none card shadow-sm border-0 p-4 workspace-wrapper mx-auto text-center">
-                    <div class="loading-content text-center">
-                        <i class="fa-solid fa-spinner fa-spin-pulse" style="font-size: 50px;"></i>
-                    </div>
-                </div>
-                <div id="get-workspace-container"></div>
-
-
+        <section class="ws-panel">
+            <div class="loading-div text-center py-5">
+                <i class="fa-solid fa-spinner fa-spin-pulse" style="font-size: 28px; color: #0f172a;"></i>
             </div>
+            <div id="get-workspace-container"></div>
+        </section>
 
-            <div class="d-flex justify-content-center gap-2 mt-3 button-div d-none">
-                @if(Auth::check())
-                    @if($workspace)
-                        <a href="{{ route('dashboard') }}"
-                            class="btn btn-outline-primary d-inline-flex align-items-center gap-2">
-                            <i class="ri-dashboard-line"></i>
-                            Dashboard
-                        </a>
-                    @endif
-                    @if(auth()->user()->user_type == 'owner')
-                        <button type="button" class="btn btn-outline-secondary d-inline-flex align-items-center gap-2"
-                            data-bs-toggle="modal" data-bs-target=".add-workspace-modal">
-                            <i class="ri-add-circle-line"></i> Add Workspace</button>
-                    @endif
-                    <form method="POST" action="{{ route('logout') }}" class="d-inline">
-                        @csrf
-                        <a href="{{route('logout')}}" onclick="event.preventDefault(); this.closest('form').submit();"
-                            class="btn btn-outline-danger d-inline-flex align-items-center gap-2">
-                            <i class="ri-logout-circle-line"></i>
-                            Logout
-                        </a>
-                    </form>
+        <div class="ws-actions button-div d-none">
+            @if(Auth::check())
+                @if($workspace)
+                    <a href="{{ route('dashboard') }}" class="ws-btn">
+                        <i class="fa-solid fa-gauge"></i>
+                        Dashboard
+                    </a>
                 @endif
-            </div>
-
+                @if(auth()->user()->user_type == 'owner')
+                    <button type="button" class="ws-btn solid" data-bs-toggle="modal" data-bs-target=".add-workspace-modal">
+                        <i class="fa-solid fa-plus"></i>
+                        Add workspace
+                    </button>
+                @endif
+                <form method="POST" action="{{ route('logout') }}" class="d-inline">
+                    @csrf
+                    <button type="submit" class="ws-btn">
+                        <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                        Sign out
+                    </button>
+                </form>
+            @endif
         </div>
-    </div>
+    </main>
 
 
     <!--  Modal content for the above example -->
@@ -353,7 +466,7 @@
             <div class="modal-content">
 
                 <div class="modal-header">
-                    <h5 class="modal-title" id="myExtraLargeModalLabel">Extra large modal</h5>
+                    <h5 class="modal-title" id="myExtraLargeModalLabel">New workspace</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
 
@@ -403,15 +516,17 @@
                                 <div class="col-md-6 mb-3">
                                     <label>Country</label>
                                     <small class="text-danger fw-bold country-error"></small>
-                                    <input type="text" name="country" class=" form-control form-control-sm"
-                                        placeholder="Enter workspace country" />
+                                    <select name="country" class="form-select form-select-sm country-select">
+                                        <option value="">Select country</option>
+                                    </select>
                                 </div>
 
                                 <div class="col-md-6 mb-3">
                                     <label>City</label>
                                     <small class="text-danger fw-bold city-error"></small>
-                                    <input type="text" name="city" class="form-control form-control-sm"
-                                        placeholder="Enter workspace city" />
+                                    <select name="city" class="form-select form-select-sm city-select" disabled>
+                                        <option value="">Select city</option>
+                                    </select>
                                 </div>
 
                                 <div class="col-md-12 mb-3">
@@ -503,7 +618,7 @@
                     success: function (response) {
                         if (response.success) {
                             console.log(response.success)
-                            window.location.href = '{{ route('dashboard') }}';
+                            window.location.href = response.redirect;
                         }
                     }
                 });
@@ -520,6 +635,9 @@
                 form.find('.is-valid, .is-invalid').removeClass('is-valid is-invalid');
                 form.find('small.text-danger').text('');
                 $('input[name="iconRadio"]').prop('checked', false);
+                if (window.resetCountryCity) {
+                    window.resetCountryCity(form);
+                }
             }
 
             function validateData() {
@@ -527,8 +645,8 @@
                 let website = $('input[name="website"]');
                 let email = $('input[name="email"]');
                 let phone = $('input[name="phone"]');
-                let country = $('input[name="country"]');
-                let city = $('input[name="city"]');
+                let country = $('select[name="country"]');
+                let city = $('select[name="city"]');
                 let address = $('input[name="address"]');
 
                 let icon = $("input[name='iconRadio']:checked");
@@ -627,8 +745,8 @@
                 let website = $('input[name="website"]').val();
                 let email = $('input[name="email"]').val();
                 let phone = $('input[name="phone"]').val();
-                let country = $('input[name="country"]').val();
-                let city = $('input[name="city"]').val();
+                let country = $('select[name="country"]').val();
+                let city = $('select[name="city"]').val();
                 let address = $('input[name="address"]').val();
 
                 let icon = $("input[name='iconRadio']:checked").val();
@@ -675,23 +793,43 @@
 
                         let html = "";
 
+                        function escapeHtml(value) {
+                            return $('<div>').text(value == null ? '' : String(value)).html();
+                        }
+
+                        function safeIcon(value) {
+                            return /^fa-solid fa-[a-z0-9-]+$/.test(value || '') ? value : 'fa-solid fa-building';
+                        }
+
+                        function roleLabel(workspace) {
+                            const role = workspace.pivot && workspace.pivot.role ? workspace.pivot.role : '';
+                            const labels = {
+                                owner: 'Owner',
+                                hr: 'HR',
+                                accountant: 'Accountant',
+                                inventory_manager: 'Inventory manager'
+                            };
+                            return labels[role] || role.replaceAll('_', ' ');
+                        }
+
                         if (response.success) {
 
-                            html += `<div class="row" id="workspace-list">`;
+                            html += `<div class="row g-3" id="workspace-list">`;
 
                             response.data.forEach(function (workspace) {
                                 html += `
-                        <div class="col-md-3 col-sm-6 mb-3">
+                        <div class="col-6 col-md-4 col-lg-3 d-flex">
                             <input type="radio" name="workspace" id="workspace-${workspace.id}"
                                 value="${workspace.id}" class="d-none workspace-radio">
 
-                            <label for="workspace-${workspace.id}" class="workspace-card text-center p-4 d-block" style="cursor:pointer">
-                                <i style="font-size:40px"
-                                    class="${workspace.icon} text-primary"></i>
-
-                                <h6 class="fw-semibold mt-2 mb-0 text-secondary-custom">
-                                    ${workspace.name}
-                                </h6>
+                            <label for="workspace-${workspace.id}" class="ws-card w-100">
+                                <span class="ws-card-icon">
+                                    <i class="${safeIcon(workspace.icon)}"></i>
+                                </span>
+                                <span class="ws-card-copy">
+                                    <span class="ws-card-name">${escapeHtml(workspace.name)}</span>
+                                    <small class="ws-card-role">${escapeHtml(roleLabel(workspace))}</small>
+                                </span>
                             </label>
                         </div>
                     `;
@@ -703,34 +841,18 @@
 
                             if (user_type == "owner") {
                                 html = `
-                    <div class="text-center py-5">
-                        <div class="empty-workspace-box mx-auto p-5">
-                            <div class="mb-3">
-                                <i class="ri-folder-info-line" style="font-size: 45px; color: #6c63ff;"></i>
-                            </div>
-
-                            <h5 class="fw-semibold text-secondary mb-2">No Workspaces Available</h5>
-
-                            <p class="text-muted mb-0">
-                                You currently don’t have any workspaces created yet.
-                            </p>
-                        </div>
+                    <div class="ws-empty">
+                        <i class="fa-solid fa-building"></i>
+                        <h2>No workspaces yet</h2>
+                        <p class="mb-0">Create a workspace to get started.</p>
                     </div>
                 `;
                             } else if (user_type == "employee") {
                                 html = `
-                    <div class="text-center py-5">
-                        <div class="empty-workspace-box mx-auto p-5">
-                            <div class="mb-3">
-                                <i class="ri-folder-info-line" style="font-size: 45px; color: #6c63ff;"></i>
-                            </div>
-
-                            <h5 class="fw-semibold text-secondary mb-2">No Workspaces Available</h5>
-
-                            <p class="text-muted mb-0">
-                                Ask admin assign you to any workspace
-                            </p>
-                        </div>
+                    <div class="ws-empty">
+                        <i class="fa-solid fa-building"></i>
+                        <h2>No workspaces yet</h2>
+                        <p class="mb-0">Ask an owner to add you to a workspace.</p>
                     </div>
                 `;
                             }
@@ -747,6 +869,7 @@
 
         });
     </script>
+    <script src="{{ asset('web/assets/js/country-city.js') }}"></script>
 </body>
 
 </html>

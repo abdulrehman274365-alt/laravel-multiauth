@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Services\ActivityLogger;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -49,6 +50,30 @@ class NewPasswordController extends Controller
                     'password' => Hash::make($request->password),
                     'remember_token' => Str::random(60),
                 ])->save();
+
+                $log = [
+                    'user_id' => $user->id,
+                    'model' => 'User',
+                    'log_title' => 'Password Reset',
+                    'function' => 'resetPassword',
+                    'user_log' => 'You reset your password using the email reset link.',
+                    'owner_log' => $user->name . ' reset their password using the email reset link.',
+                    'general_log' => 'User ID (' . $user->id . ') reset their password from the email reset link.',
+                    'log_icon' => 'ri-mail-lock-line',
+                    'log_style' => [
+                        'color' => '#fd7e14',
+                        'backgroundColor' => '#fff3cd',
+                    ],
+                ];
+
+                $workspaceIds = $user->workspaces()->pluck('workspaces.id');
+                if ($workspaceIds->isEmpty()) {
+                    ActivityLogger::store($log);
+                } else {
+                    foreach ($workspaceIds as $workspaceId) {
+                        ActivityLogger::store($log + ['workspace_id' => $workspaceId]);
+                    }
+                }
 
                 event(new PasswordReset($user));
             }

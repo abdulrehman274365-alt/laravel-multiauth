@@ -11,11 +11,11 @@ class ActivityLogger
     {
         $workspace = session()->get('workspace');
         return ActivityLog::create([
-            'user_id' => Auth::id(),
+            'user_id' => $data['user_id'] ?? Auth::id(),
             'log_title' => $data['log_title'],
             'model' => $data['model'],
             'function' => $data['function'],
-            'workspace_id' => $workspace->id ?? null,
+            'workspace_id' => array_key_exists('workspace_id', $data) ? $data['workspace_id'] : $workspace?->id,
             'user_log' => $data['user_log'],
             'owner_log' => $data['owner_log'],
             'general_log' => $data['general_log'],

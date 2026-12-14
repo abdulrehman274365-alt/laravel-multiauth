@@ -2,6 +2,21 @@
 @section('content')
 @php
     $workspace = session()->get('workspace');
+    $workspaceStyle = $workspace->style ?? [];
+    if (is_string($workspaceStyle)) {
+        $workspaceStyle = json_decode($workspaceStyle, true) ?: [];
+    }
+    if (!is_array($workspaceStyle)) {
+        $workspaceStyle = [];
+    }
+    $workspaceColor = $workspaceStyle['color'] ?? '#04a2b3';
+    $workspaceBackground = $workspaceStyle['backgroundColor'] ?? ($workspaceStyle['backgroundcolor'] ?? '#ffffff');
+    if (!preg_match('/^#[0-9A-Fa-f]{6}$/', (string) $workspaceColor)) {
+        $workspaceColor = '#04a2b3';
+    }
+    if (!preg_match('/^#[0-9A-Fa-f]{6}$/', (string) $workspaceBackground)) {
+        $workspaceBackground = '#ffffff';
+    }
     $icons = [
 
         // ========== USER / PROFILE ==========
@@ -156,6 +171,7 @@
         border-color: #04a2b3;
         background: #e7f1ff;
     }
+
 </style>
 
 <div class="page-content">
@@ -200,6 +216,12 @@
                         </li>
                         <li class="collapse ps-4" id="workspaceSettings" data-bs-parent="#settingsAccordion">
                             <ul class="list-unstyled">
+                                <li class="py-2 menu-item">
+                                    <a href="{{ route('workspace.profile') }}" class="text-decoration-none">
+                                        <i class="fa-solid fa-building me-2"></i>
+                                        Company profile
+                                    </a>
+                                </li>
                                 <li class="py-2 menu-item">
                                     <a href="#" type="button" data-bs-toggle="modal"
                                         data-bs-target=".edit-workspace-modal" class="text-decoration-none">
@@ -313,7 +335,7 @@
 
             <div class="modal-body">
                 <div class="container">
-                    <form class="add-new-workspace-form">
+                    <form class="edit-workspace-form">
                         <div class="row">
 
                             <div class="col-md-12 border-bottom mb-3 d-flex align-items-center gap-2">
@@ -357,15 +379,17 @@
                             <div class="col-md-6 mb-3">
                                 <label>Country</label>
                                 <small class="text-danger fw-bold country-error"></small>
-                                <input type="text" name="country" class=" form-control form-control-sm"
-                                    placeholder="Enter workspace country" />
+                                <select name="country" class="form-select form-select-sm country-select" data-selected="{{ $workspace->country }}">
+                                    <option value="">Select country</option>
+                                </select>
                             </div>
 
                             <div class="col-md-6 mb-3">
                                 <label>City</label>
                                 <small class="text-danger fw-bold city-error"></small>
-                                <input type="text" name="city" class="form-control form-control-sm"
-                                    placeholder="Enter workspace city" />
+                                <select name="city" class="form-select form-select-sm city-select" data-selected="{{ $workspace->city }}" disabled>
+                                    <option value="">Select city</option>
+                                </select>
                             </div>
 
                             <div class="col-md-12 mb-3">
@@ -392,7 +416,7 @@
                                             <div class="col-2 col-md-1">
                                                 <label
                                                     class="icon-option w-100 d-flex justify-content-center align-items-center">
-                                                    <input type="radio" name="iconRadio" value="{{ $icon }}">
+                                                    <input type="radio" name="iconRadio" value="{{ $icon }}" {{ ($workspace->icon ?? '') === $icon ? 'checked' : '' }}>
                                                     <i class="{{ $icon }} fs-4"></i>
                                                 </label>
                                             </div>
@@ -408,13 +432,13 @@
                             <div class="col-md-6 mb-3">
                                 <label>Color</label>
                                 <small class="text-danger fw-bold color-error"></small>
-                                <input type="color" name="color" class="form-control form-control-sm" />
+                                <input type="color" name="color" class="form-control form-control-sm" value="{{ $workspaceColor }}" />
                             </div>
 
                             <div class="col-md-6 mb-3">
                                 <label>Background Color</label>
                                 <small class="text-danger fw-bold backgroundcolor-error"></small>
-                                <input type="color" name="backgroundcolor" class="form-control form-control-sm" />
+                                <input type="color" name="backgroundcolor" class="form-control form-control-sm" value="{{ $workspaceBackground }}" />
                             </div>
 
 
@@ -428,7 +452,7 @@
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
                     Close
                 </button>
-                <button type="button" class="btn btn-primary add-new-workspace">
+                <button type="button" class="btn btn-primary save-workspace">
                     Save
                 </button>
             </div>
@@ -495,15 +519,17 @@
                             <div class="col-md-6 mb-3">
                                 <label>Country</label>
                                 <small class="text-danger fw-bold country-error"></small>
-                                <input type="text" name="country" class=" form-control form-control-sm"
-                                    placeholder="Enter workspace country" />
+                                <select name="country" class="form-select form-select-sm country-select">
+                                    <option value="">Select country</option>
+                                </select>
                             </div>
 
                             <div class="col-md-6 mb-3">
                                 <label>City</label>
                                 <small class="text-danger fw-bold city-error"></small>
-                                <input type="text" name="city" class="form-control form-control-sm"
-                                    placeholder="Enter workspace city" />
+                                <select name="city" class="form-select form-select-sm city-select" disabled>
+                                    <option value="">Select city</option>
+                                </select>
                             </div>
 
                             <div class="col-md-12 mb-3">
@@ -602,171 +628,188 @@
 
         });
 
-        $(document).on('click', '.add-new-workspace', function () {
-            validateData();
+        $('.edit-workspace-modal').on('shown.bs.modal', function () {
+            if (window.refreshCountryCity) {
+                window.refreshCountryCity(this);
+            }
+        });
+
+        $(document).on('click', '.save-workspace', function () {
+            let form = $('.edit-workspace-form');
+            if (!validateWorkspaceForm(form)) {
+                return;
+            }
+            updateWorkspace(form);
+        });
+
+        $(document).on('click', '.add-workspace-modal .add-new-workspace', function () {
+            let form = $('.add-workspace-modal form');
+            if (!validateWorkspaceForm(form)) {
+                return;
+            }
+            addNewWorkspace(form);
         });
 
         function resetWorkspaceForm() {
-            let form = $('.add-new-workspace-form');
+            let form = $('.add-workspace-modal form');
             form[0].reset();
             form.find('.is-valid, .is-invalid').removeClass('is-valid is-invalid');
             form.find('small.text-danger').text('');
-            $('input[name="iconRadio"]').prop('checked', false);
+            form.find('input[name="iconRadio"]').prop('checked', false);
+            if (window.resetCountryCity) {
+                window.resetCountryCity(form);
+            }
         }
 
-        function validateData() {
-            let name = $('input[name="name"]');
-            let website = $('input[name="website"]');
-            let email = $('input[name="email"]');
-            let phone = $('input[name="phone"]');
-            let country = $('input[name="country"]');
-            let city = $('input[name="city"]');
-            let address = $('input[name="address"]');
+        function markField(field, message) {
+            let error = field.parent().find('small.text-danger').first();
+            if (message) {
+                error.text(message);
+                field.removeClass('is-valid').addClass('is-invalid');
+                return true;
+            }
+            error.text('');
+            field.removeClass('is-invalid').addClass('is-valid');
+            return false;
+        }
 
-            let icon = $("input[name='iconRadio']:checked");
-
-            let color = $('input[name="color"]');
-            let backgroundcolor = $('input[name="backgroundcolor"]');
-
+        function validateWorkspaceForm(form) {
+            let name = form.find('input[name="name"]');
+            let website = form.find('input[name="website"]');
+            let email = form.find('input[name="email"]');
+            let phone = form.find('input[name="phone"]');
+            let country = form.find('select[name="country"]');
+            let city = form.find('select[name="city"]');
+            let address = form.find('input[name="address"]');
+            let icon = form.find('input[name="iconRadio"]:checked');
             let hasError = false;
-
-            // Regex validators
             let emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
             let websiteRegex = /^(https?:\/\/)?([\w\-]+\.)+[\w]{2,}(\/.*)?$/;
             let phoneRegex = /^[0-9]{7,15}$/;
 
-            function required(field, errorClass, message) {
-                if (!field.val().trim()) {
-                    $(errorClass).text(message);
-                    field.removeClass("is-valid").addClass("is-invalid");
+            function required(field, message) {
+                if (markField(field, !(field.val() || '').trim() ? message : '')) {
                     hasError = true;
-                } else {
-                    $(errorClass).text("");
-                    field.removeClass("is-invalid").addClass("is-valid");
                 }
             }
 
-            // Required fields
-            required(name, ".name-error", "Workspace name is required");
-            required(phone, ".phone-error", "Phone number is required");
-            required(country, ".country-error", "Country is required");
-            required(city, ".city-error", "City is required");
-            required(address, ".address-error", "Address is required");
+            required(name, 'Workspace name is required');
+            required(phone, 'Phone number is required');
+            required(country, 'Country is required');
+            required(city, 'City is required');
+            required(address, 'Address is required');
 
-            // Icon required
             if (icon.length === 0) {
-                $(".icon-error").text("Please select an icon");
+                form.find('.icon-error').text('Please select an icon');
                 hasError = true;
             } else {
-                $(".icon-error").text("");
+                form.find('.icon-error').text('');
             }
 
-            // Phone
-            if (phone.val().trim() && !phoneRegex.test(phone.val().trim())) {
-                $(".phone-error").text("Phone must contain only numbers");
-                phone.removeClass("is-valid").addClass("is-invalid");
+            if ((phone.val() || '').trim() && !phoneRegex.test(phone.val().trim())) {
+                markField(phone, 'Phone must contain only numbers');
                 hasError = true;
             }
 
-            // Website optional
-            if (website.val().trim()) {
-                if (!websiteRegex.test(website.val().trim())) {
-                    $(".website-error").text("Enter a valid website URL");
-                    website.removeClass("is-valid").addClass("is-invalid");
-                    hasError = true;
-                } else {
-                    $(".website-error").text("");
-                    website.removeClass("is-invalid").addClass("is-valid");
-                }
+            if ((website.val() || '').trim() && !websiteRegex.test(website.val().trim())) {
+                markField(website, 'Enter a valid website URL');
+                hasError = true;
+            } else if ((website.val() || '').trim()) {
+                markField(website, '');
             }
 
-            // Email optional
-            if (email.val().trim()) {
-                if (!emailRegex.test(email.val().trim())) {
-                    $(".email-error").text("Enter a valid email address");
-                    email.removeClass("is-valid").addClass("is-invalid");
-                    hasError = true;
-                } else {
-                    $(".email-error").text("");
-                    email.removeClass("is-invalid").addClass("is-valid");
-                }
+            if ((email.val() || '').trim() && !emailRegex.test(email.val().trim())) {
+                markField(email, 'Enter a valid email address');
+                hasError = true;
+            } else if ((email.val() || '').trim()) {
+                markField(email, '');
             }
 
-            // Log all values
-            console.log("FORM DATA:", {
-                name: name.val(),
-                website: website.val(),
-                email: email.val(),
-                phone: phone.val(),
-                country: country.val(),
-                city: city.val(),
-                address: address.val(),
-                icon: icon.val(),   // ✔ From radio
-                color: color.val(),
-                backgroundcolor: backgroundcolor.val()
-            });
-
-            if (hasError) {
-                return false;
-            }
-
-            addNewWorkspace()
-            return true;
+            return !hasError;
         }
 
-        function addNewWorkspace() {
-            let name = $('input[name="name"]').val();
-            let website = $('input[name="website"]').val();
-            let email = $('input[name="email"]').val();
-            let phone = $('input[name="phone"]').val();
-            let country = $('input[name="country"]').val();
-            let city = $('input[name="city"]').val();
-            let address = $('input[name="address"]').val();
+        function workspacePayload(form) {
+            return {
+                name: form.find('input[name="name"]').val(),
+                website: form.find('input[name="website"]').val(),
+                email: form.find('input[name="email"]').val(),
+                phone: form.find('input[name="phone"]').val(),
+                country: form.find('select[name="country"]').val(),
+                city: form.find('select[name="city"]').val(),
+                address: form.find('input[name="address"]').val(),
+                icon: form.find('input[name="iconRadio"]:checked').val(),
+                color: form.find('input[name="color"]').val(),
+                backgroundColor: form.find('input[name="backgroundcolor"]').val(),
+            };
+        }
 
-            let icon = $("input[name='iconRadio']:checked").val();
+        function showRequestErrors(form, xhr) {
+            let response = xhr.responseJSON || {};
+            if (response.errors) {
+                Object.keys(response.errors).forEach(function (key) {
+                    let fieldName = key === 'backgroundColor' ? 'backgroundcolor' : key;
+                    let field = form.find('[name="' + fieldName + '"]').first();
+                    if (field.length) {
+                        markField(field, response.errors[key][0]);
+                    }
+                });
+            }
+            toastr.error(response.message || 'Could not save the workspace.', 'Failed');
+        }
 
-            let color = $('input[name="color"]').val();
-            let backgroundcolor = $('input[name="backgroundcolor"]').val();
-
+        function updateWorkspace(form) {
             $.ajax({
-                url: "{{ route('workspace.create') }}",
-                data: {
-                    name: name,
-                    website: website,
-                    email: email,
-                    phone: phone,
-                    country: country,
-                    city: city,
-                    address: address,
-                    icon: icon,
-                    color: color,
-                    backgroundcolor: backgroundcolor,
-                },
-                type: "POST",
+                url: "{{ route('workspace.update') }}",
+                data: workspacePayload(form),
+                type: 'POST',
+                dataType: 'json',
                 headers: {
-                    "X-CSRF-TOKEN": $('meta[name="csrf-token"]').attr("content")
+                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
+                    'Accept': 'application/json'
                 },
                 success: function (response) {
                     if (response.success) {
-                        $('.add-workspace-modal').modal('hide')
-                        resetWorkspaceForm();
-                        toastr['success'](
-                            'New Workspace Added',
-                            'New Workspace'
-                        );
+                        $('.edit-workspace-modal').modal('hide');
+                        toastr.success('Workspace updated.', 'Workspace');
+                        window.location.reload();
                     } else {
-                        $('.add-workspace-modal').modal('hide')
-                        resetWorkspaceForm();
-                        toastr['danger'](
-                            'Oopss! Something went wrong.',
-                            'Failed'
-                        );
+                        toastr.error(response.message || 'Could not update the workspace.', 'Failed');
                     }
+                },
+                error: function (xhr) {
+                    showRequestErrors(form, xhr);
                 }
             });
+        }
 
+        function addNewWorkspace(form) {
+            let payload = workspacePayload(form);
+            payload.backgroundcolor = payload.backgroundColor;
+
+            $.ajax({
+                url: "{{ route('workspace.create') }}",
+                data: payload,
+                type: 'POST',
+                dataType: 'json',
+                headers: {
+                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
+                    'Accept': 'application/json'
+                },
+                success: function (response) {
+                    if (response.success) {
+                        $('.add-workspace-modal').modal('hide');
+                        resetWorkspaceForm();
+                        toastr.success('New Workspace Added', 'New Workspace');
+                    } else {
+                        toastr.error('Something went wrong.', 'Failed');
+                    }
+                },
+                error: function (xhr) {
+                    showRequestErrors(form, xhr);
+                }
+            });
         }
     });
 </script>
-
+<script src="{{ asset('web/assets/js/country-city.js') }}"></script>
 @stop

@@ -33,6 +33,8 @@ return [
 
     'lifetime' => env('SESSION_LIFETIME', 120),
 
+    'remember_lifetime' => 60 * 24 * 30,
+
     'expire_on_close' => false,
 
     /*

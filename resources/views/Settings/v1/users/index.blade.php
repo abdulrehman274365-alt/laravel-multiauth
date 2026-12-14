@@ -2,6 +2,8 @@
 @section('content')
 @php
     $workspace = session()->get('workspace');
+    $canAddWorkspaceUser = $workspace && auth()->user()->role($workspace->id) === 'owner';
+    $pendingInviteUserIds = $pendingInviteUserIds ?? [];
     $icons = [
 
         // ========== USER / PROFILE ==========
@@ -243,6 +245,55 @@
         background: #111827;
         color: #fff;
     }
+
+    .workspace-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #16a34a;
+        display: inline-block;
+        flex-shrink: 0;
+    }
+
+    .user-menu-btn {
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        border-radius: 8px;
+        border: 1px solid #e5e7eb;
+        background: #fff;
+        color: #6b7280;
+    }
+
+    .user-menu-btn:hover,
+    .user-menu-btn:focus,
+    .user-menu-btn.show {
+        background: #f3f4f6;
+        color: #111827;
+        border-color: #d1d5db;
+    }
+
+    .add-user-photo {
+        width: 56px;
+        height: 56px;
+        object-fit: cover;
+        border-radius: 50%;
+        border: 2px solid #e5e7eb;
+    }
+
+    .add-user-detail {
+        background: #f9fafb;
+        border-radius: 10px;
+        padding: 10px 12px;
+    }
+
+    .add-user-detail small {
+        display: block;
+        color: #9ca3af;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
 </style>
 
 <div class="page-content">
@@ -269,8 +320,13 @@
         <div class="row">
             <div class="col-12">
                 <div class="p-4">
-                    <div class="border-bottom mb-2">
+                    <div class="border-bottom mb-2 d-flex align-items-center justify-content-between gap-2">
                         <small class="text-muted fw-bold text-uppercase ">Users & Roles</small>
+                        @if($canAddWorkspaceUser)
+                            <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#createEmployeeModal">
+                                <i class="fa-solid fa-user-plus me-1"></i>Add user
+                            </button>
+                        @endif
                     </div>
                     <!------------- TABLE AREA (START)------------>
                     <div class="card shadow-sm border-0 rounded-4">
@@ -296,8 +352,30 @@
                                                     class="user-img">
                                             </td>
 
+                                            @php
+                                                $inWorkspace = $workspace && $user->workspaces->contains('id', $workspace->id);
+                                                $worksElsewhere = $workspace && $user->workspaces->contains(function ($memberWorkspace) use ($workspace) {
+                                                    return (int) $memberWorkspace->id !== (int) $workspace->id;
+                                                });
+                                                $invitePending = in_array((int) $user->id, $pendingInviteUserIds, true);
+                                                $canResetPassword = $canAddWorkspaceUser
+                                                    && $inWorkspace
+                                                    && !$user->is_registered
+                                                    && (int) $user->id !== (int) auth()->id();
+                                            @endphp
                                             <td>
-                                                <div class="fw-semibold">{{ $user->name }}</div>
+                                                <div class="d-flex align-items-center gap-2">
+                                                    @if($inWorkspace)
+                                                        <span class="workspace-dot" title="In {{ $workspace->name }}"></span>
+                                                    @endif
+                                                    <span class="fw-semibold">{{ $user->name }}</span>
+                                                </div>
+                                                <div class="small {{ $inWorkspace ? 'text-success' : 'text-muted' }}">
+                                                    {{ $inWorkspace ? 'In '.$workspace->name : 'Not in '.$workspace->name }}
+                                                </div>
+                                                @if($invitePending)
+                                                    <div class="small text-warning">Invite pending</div>
+                                                @endif
                                                 <small class="fw-light">{{ $user->email }}</small>
                                             </td>
                                             <td>
@@ -310,7 +388,15 @@
                                                         {{ $user->employe_number }}</small></div>
                                             </td>
                                             <td>
-                                                <span class="badge bg-primary">{{ $user->pivot->role }}</span>
+                                                @if(isset($user->pivot))
+                                                    <span class="badge bg-primary">{{ ucfirst(str_replace('_', ' ', $user->pivot->role)) }}</span>
+                                                @else
+                                                    @forelse($user->workspaces as $memberWorkspace)
+                                                        <span class="badge bg-primary">{{ ucfirst(str_replace('_', ' ', $memberWorkspace->pivot->role)) }}</span>
+                                                    @empty
+                                                        <span class="text-muted">—</span>
+                                                    @endforelse
+                                                @endif
                                             </td>
                                             <td>
                                                 <span
@@ -320,9 +406,60 @@
                                             </td>
 
                                             <td class="text-end">
-                                                <button class="btn btn-light btn-sm action-btn">
-                                                    Edit
-                                                </button>
+                                                <div class="dropdown d-inline-block">
+                                                    <button type="button" class="user-menu-btn" data-bs-toggle="dropdown" data-bs-boundary="viewport" aria-expanded="false" aria-label="User actions">
+                                                        <i class="fa-solid fa-ellipsis-vertical"></i>
+                                                    </button>
+                                                    <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+                                                        @if($canAddWorkspaceUser)
+                                                            <li>
+                                                                @if(!$inWorkspace && !$invitePending)
+                                                                    <button type="button" class="dropdown-item add-workspace-user"
+                                                                        data-id="{{ $user->id }}"
+                                                                        data-name="{{ $user->name }}"
+                                                                        data-email="{{ $user->email }}"
+                                                                        data-needs-invite="{{ $worksElsewhere ? '1' : '0' }}"
+                                                                        data-photo="{{ asset('web/uploads/profile_image/' . $user->profile_image) }}">
+                                                                        <i class="fa-solid fa-user-plus me-2"></i>Join
+                                                                    </button>
+                                                                @else
+                                                                    <button type="button" class="dropdown-item" disabled>
+                                                                        <i class="fa-solid fa-user-plus me-2"></i>Join
+                                                                    </button>
+                                                                @endif
+                                                            </li>
+                                                            @if($inWorkspace)
+                                                                <li>
+                                                                    @if($canResetPassword)
+                                                                        <button type="button" class="dropdown-item reset-workspace-password"
+                                                                            data-id="{{ $user->id }}"
+                                                                            data-name="{{ $user->name }}"
+                                                                            data-email="{{ $user->email }}">
+                                                                            <i class="fa-solid fa-key me-2"></i>Reset password
+                                                                        </button>
+                                                                    @else
+                                                                        <button type="button" class="dropdown-item" disabled>
+                                                                            <i class="fa-solid fa-key me-2"></i>Reset password
+                                                                        </button>
+                                                                    @endif
+                                                                </li>
+                                                            @endif
+                                                            @if($invitePending)
+                                                                <li>
+                                                                    <form method="POST" action="{{ route('workspace.invites.cancel') }}">
+                                                                        @csrf
+                                                                        <input type="hidden" name="user_id" value="{{ $user->id }}">
+                                                                        <button type="submit" class="dropdown-item text-danger">
+                                                                            <i class="fa-solid fa-xmark me-2"></i>Cancel invite
+                                                                        </button>
+                                                                    </form>
+                                                                </li>
+                                                            @endif
+                                                        @else
+                                                            <li><span class="dropdown-item-text text-muted small">Only the owner can add users</span></li>
+                                                        @endif
+                                                    </ul>
+                                                </div>
                                             </td>
                                         </tr>
                                     @endforeach
@@ -339,6 +476,148 @@
     </div>
 </div>
 
+@if($canAddWorkspaceUser)
+<div class="modal fade" id="addToWorkspaceModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="POST" action="{{ route('workspace.users.store') }}">
+                @csrf
+                <input type="hidden" name="user_id" id="addWorkspaceUserId">
+                <div class="modal-header">
+                    <h5 class="modal-title">Join {{ $workspace->name }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <img src="" alt="" id="addWorkspaceUserPhoto" class="add-user-photo">
+                        <div>
+                            <div class="fw-semibold" id="addWorkspaceUserName"></div>
+                            <div class="text-muted small" id="addWorkspaceUserEmail"></div>
+                        </div>
+                    </div>
+                    <p class="small text-muted mb-3" id="addWorkspaceUserNote"></p>
+                    <label class="form-label" for="addWorkspaceUserRole">Role</label>
+                    <select name="role" id="addWorkspaceUserRole" class="form-select" required>
+                        <option value="owner">Owner</option>
+                        <option value="hr">HR</option>
+                        <option value="accountant" selected>Accountant</option>
+                        <option value="inventory_manager">Inventory manager</option>
+                    </select>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Join</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="createEmployeeModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="POST" action="{{ route('workspace.users.create') }}">
+                @csrf
+                <input type="hidden" name="intent" value="create-employee">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add user to {{ $workspace->name }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small text-muted">This creates an employee account in {{ $workspace->name }}. After login they see the workspace screen.</p>
+                    <div class="mb-3">
+                        <label class="form-label" for="createEmployeeName">Name</label>
+                        <input type="text" name="name" id="createEmployeeName" class="form-control @error('name') is-invalid @enderror" value="{{ old('intent') === 'create-employee' ? old('name') : '' }}" required maxlength="255">
+                        @if(old('intent') === 'create-employee')
+                            @error('name')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        @endif
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="createEmployeeEmail">Email</label>
+                        <input type="email" name="email" id="createEmployeeEmail" class="form-control @error('email') is-invalid @enderror" value="{{ old('intent') === 'create-employee' ? old('email') : '' }}" required maxlength="255">
+                        @if(old('intent') === 'create-employee')
+                            @error('email')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        @endif
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="createEmployeePassword">Password</label>
+                        <input type="password" name="password" id="createEmployeePassword" class="form-control @error('password') is-invalid @enderror" required minlength="8">
+                        @if(old('intent') === 'create-employee')
+                            @error('password')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        @endif
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label" for="createEmployeeRole">Role</label>
+                        <select name="role" id="createEmployeeRole" class="form-select @error('role') is-invalid @enderror" required>
+                            <option value="owner" @selected(old('intent') === 'create-employee' && old('role') === 'owner')>Owner</option>
+                            <option value="hr" @selected(old('intent') === 'create-employee' && old('role') === 'hr')>HR</option>
+                            <option value="accountant" @selected(old('intent') !== 'create-employee' || old('role', 'accountant') === 'accountant')>Accountant</option>
+                            <option value="inventory_manager" @selected(old('intent') === 'create-employee' && old('role') === 'inventory_manager')>Inventory manager</option>
+                        </select>
+                        @if(old('intent') === 'create-employee')
+                            @error('role')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        @endif
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="resetPasswordModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="POST" action="{{ route('workspace.users.password') }}">
+                @csrf
+                <input type="hidden" name="intent" value="reset-password">
+                <input type="hidden" name="user_id" id="resetPasswordUserId" value="{{ old('intent') === 'reset-password' ? old('user_id') : '' }}">
+                <div class="modal-header">
+                    <h5 class="modal-title">Reset password</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label" for="resetPasswordUserName">Name</label>
+                        <input type="text" id="resetPasswordUserName" class="form-control" value="{{ old('intent') === 'reset-password' ? old('reset_name') : '' }}" readonly>
+                        <input type="hidden" name="reset_name" id="resetPasswordNameInput" value="{{ old('intent') === 'reset-password' ? old('reset_name') : '' }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="resetPasswordUserEmail">Email</label>
+                        <input type="email" id="resetPasswordUserEmail" class="form-control" value="{{ old('intent') === 'reset-password' ? old('reset_email') : '' }}" readonly>
+                        <input type="hidden" name="reset_email" id="resetPasswordEmailInput" value="{{ old('intent') === 'reset-password' ? old('reset_email') : '' }}">
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label" for="resetPasswordValue">Password</label>
+                        <input type="password" name="password" id="resetPasswordValue" class="form-control" required minlength="8">
+                        @if(old('intent') === 'reset-password')
+                            @error('password')
+                                <div class="invalid-feedback d-block">{{ $message }}</div>
+                            @enderror
+                        @endif
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+@endif
+
 <!-- jQuery -->
 <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
 
@@ -350,7 +629,54 @@
             searching: true,
             lengthChange: true
         });
+
+        $(document).on('click', '.add-workspace-user', function () {
+            const button = $(this);
+            const needsInvite = button.attr('data-needs-invite') === '1';
+
+            $('#addWorkspaceUserId').val(button.attr('data-id'));
+            $('#addWorkspaceUserName').text(button.attr('data-name'));
+            $('#addWorkspaceUserEmail').text(button.attr('data-email'));
+            $('#addWorkspaceUserPhoto').attr('src', button.attr('data-photo')).attr('alt', button.attr('data-name'));
+            $('#addWorkspaceUserRole').val('accountant');
+            $('#addWorkspaceUserNote').text(needsInvite
+                ? 'This person works in another workspace. Join sends an invite to their Recent activity. They join after they accept.'
+                : 'This person has no other workspace. Join adds them to this workspace now.');
+
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('addToWorkspaceModal')).show();
+        });
+
+        $(document).on('click', '.reset-workspace-password', function () {
+            const button = $(this);
+            $('#resetPasswordUserId').val(button.attr('data-id'));
+            $('#resetPasswordUserName').val(button.attr('data-name'));
+            $('#resetPasswordNameInput').val(button.attr('data-name'));
+            $('#resetPasswordUserEmail').val(button.attr('data-email'));
+            $('#resetPasswordEmailInput').val(button.attr('data-email'));
+            $('#resetPasswordValue').val('');
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('resetPasswordModal')).show();
+        });
     });
 </script>
+@if($canAddWorkspaceUser && old('intent') === 'reset-password' && $errors->any())
+<script>
+    window.addEventListener('load', function () {
+        var modal = document.getElementById('resetPasswordModal');
+        if (modal && window.bootstrap) {
+            bootstrap.Modal.getOrCreateInstance(modal).show();
+        }
+    });
+</script>
+@endif
+@if($canAddWorkspaceUser && old('intent') === 'create-employee' && $errors->any())
+<script>
+    window.addEventListener('load', function () {
+        var modal = document.getElementById('createEmployeeModal');
+        if (modal && window.bootstrap) {
+            bootstrap.Modal.getOrCreateInstance(modal).show();
+        }
+    });
+</script>
+@endif
 
 @stop

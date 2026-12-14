@@ -15,6 +15,7 @@ Route::middleware('guest')->group(function () {
                 ->name('register');
 
     Route::post('register', [RegisteredUserController::class, 'store']);
+    Route::post('register/otp', [RegisteredUserController::class, 'verifyOtp'])->name('register.otp');
 
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
                 ->name('login');

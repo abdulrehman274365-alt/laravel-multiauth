@@ -32,5 +32,29 @@ class ActivityLog extends Model
     {
         return $this->belongsTo(User::class, 'user_id', 'id');
     }
+
+    public function workspace()
+    {
+        return $this->belongsTo(Workspace::class);
+    }
+
+    public static function modelFilters(): array
+    {
+        return [
+            'User' => 'User',
+            'Announcement' => 'Announcement',
+            'Sprint' => 'Sprint',
+            'Tickets' => 'Ticket',
+            'BoardArea' => 'Board area',
+            'Workspace' => 'Workspace',
+            'UsersRoles' => 'Workspace user',
+            'WorkspaceInvite' => 'Workspace invite',
+        ];
+    }
+
+    public static function perPageOptions(): array
+    {
+        return [10, 25, 50, 100];
+    }
 }
 

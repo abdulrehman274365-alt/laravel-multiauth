@@ -105,6 +105,9 @@
         .header-profile-user {
             object-fit: cover !important;
         }
+        .clickable{
+            cursor: pointer;
+        }
     </style>
 </head>
 
@@ -156,7 +159,7 @@
             <a href="{{ route('user.settings') }}">
                 <li class="context-item"><i class="fa-solid fa-gear"></i> Settings</li>
             </a>
-            <a href="{{ route('user.lock') }}">
+            <a class="js-lock-screen" href="{{ route('user.lock') }}">
                 <li class="context-item"><i class="fa-solid fa-lock"></i> Lock</li>
             </a>
             <hr>
@@ -169,6 +172,7 @@
         </ul>
     </div>
 
+    @include('user.v1.partials.lock-screen', ['lockEmbedded' => true])
 </body>
 <script>
     toastr.options = {
@@ -207,47 +211,134 @@
         });
     });
 
+    function escapeNotificationText(value) {
+        return String(value == null ? '' : value).replace(/[&<>"']/g, function (char) {
+            return {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[char];
+        });
+    }
+
+    $(document).on('click', '.workspace-invite-respond', function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+
+        var button = $(this);
+        var item = button.closest('.workspace-invite-item');
+        item.find('button').prop('disabled', true);
+
+        $.ajax({
+            url: button.data('url'),
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
+                'Accept': 'application/json'
+            },
+            success: function (response) {
+                item.slideUp(150, function () {
+                    $(this).remove();
+                    if (!$('.workspace-invite-item').length && !$('.logs-data-div .notification-item').length) {
+                        $('.logs-data-div').addClass('d-none');
+                        $('.logs-empty-div').removeClass('d-none');
+                    }
+                });
+                if (window.toastr && response.toast) {
+                    toastr[response.toast.type || 'success'](response.toast.message, response.toast.title);
+                }
+            },
+            error: function (xhr) {
+                item.find('button').prop('disabled', false);
+                var message = xhr.responseJSON && xhr.responseJSON.message
+                    ? xhr.responseJSON.message
+                    : 'Could not update the invite.';
+                if (window.toastr) {
+                    toastr.error(message);
+                }
+            }
+        });
+    });
+
     $('#page-header-notifications-dropdown').on('show.bs.dropdown', function () {
-        console.log('Dropdown opening, fire AJAX');
+        $('.logs-loading-div').removeClass('d-none');
+        $('.logs-empty-div').addClass('d-none');
+        $('.logs-data-div').addClass('d-none').empty();
+        $('.workspace-invites-div').empty();
 
         $.ajax({
             url: '{{ route('get.latest.logs') }}',
             method: 'GET',
             success: function (response) {
                 $('.logs-loading-div').addClass('d-none');
-                if (response.success) {
-                    var logsDiv = $('.logs-data-div');
-                    logsDiv.empty();
-                    response.logs.forEach(function (log) {
-                        var timeAgo = moment(log.created_at).fromNow();
 
-                        var logHtml = `
-                    <div class="text-reset notification-item">
-                        <div class="d-flex">
-                            <div class="avatar-xs me-3">
-                                <span class="avatar-title rounded-circle font-size-16" style="color: ${log.log_style.color}; background-color: ${log.log_style.backgroundColor};">
-                                    <i class="${log.log_icon}"></i>
-                                </span>
-                            </div>
-                            <div class="flex-1">
-                                <h6 class="mb-1">${log.log_title}</h6>
-                                <div class="font-size-12 text-muted">
-                                    <p class="mb-1">${log.user_log}</p>
-                                    <p class="mb-0"><i class="mdi mdi-clock-outline"></i> ${timeAgo}</p>
+                var invites = response.invites || [];
+                var logs = response.logs || [];
+                var invitesDiv = $('.workspace-invites-div');
+                var logsDiv = $('.logs-data-div');
+
+                invites.forEach(function (invite) {
+                    var timeAgo = invite.created_at ? moment(invite.created_at).fromNow() : '';
+                    invitesDiv.append(`
+                        <div class="text-reset notification-item border-bottom workspace-invite-item">
+                            <div class="d-flex">
+                                <div class="avatar-xs me-3">
+                                    <span class="avatar-title rounded-circle font-size-16" style="color:#0d6efd;background-color:#cfe2ff;">
+                                        <i class="ri-mail-send-line"></i>
+                                    </span>
+                                </div>
+                                <div class="flex-1">
+                                    <h6 class="mb-1">Workspace invite</h6>
+                                    <div class="font-size-12 text-muted">
+                                        <p class="mb-1">${escapeNotificationText(invite.inviter)} invited you to join ${escapeNotificationText(invite.workspace)} as ${escapeNotificationText(invite.role)}.</p>
+                                        <p class="mb-2"><i class="mdi mdi-clock-outline"></i> ${escapeNotificationText(timeAgo)}</p>
+                                        <div class="d-flex gap-2">
+                                            <button type="button" class="btn btn-sm btn-success workspace-invite-respond" data-url="${escapeNotificationText(invite.accept_url)}">Accept</button>
+                                            <button type="button" class="btn btn-sm btn-light workspace-invite-respond" data-url="${escapeNotificationText(invite.ignore_url)}">Ignore</button>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
-                    </div>
-                `;
-                        logsDiv.append(logHtml);
-                        logsDiv.removeClass('d-none')
+                    `);
+                });
+
+                if (logs.length) {
+                    logs.forEach(function (log) {
+                        var style = log.log_style || {};
+                        var timeAgo = moment(log.created_at).fromNow();
+                        logsDiv.append(`
+                            <div class="text-reset notification-item">
+                                <div class="d-flex">
+                                    <div class="avatar-xs me-3">
+                                        <span class="avatar-title rounded-circle font-size-16" style="color: ${escapeNotificationText(style.color || '#6b7280')}; background-color: ${escapeNotificationText(style.backgroundColor || '#f3f4f6')};">
+                                            <i class="${escapeNotificationText(log.log_icon || 'ri-information-line')}"></i>
+                                        </span>
+                                    </div>
+                                    <div class="flex-1">
+                                        <h6 class="mb-1">${escapeNotificationText(log.log_title)}</h6>
+                                        <div class="font-size-12 text-muted">
+                                            <p class="mb-1">${escapeNotificationText(log.user_log)}</p>
+                                            ${log.workspace_name ? `<p class="mb-1">${escapeNotificationText(log.workspace_name)}</p>` : ''}
+                                            <p class="mb-0"><i class="mdi mdi-clock-outline"></i> ${escapeNotificationText(timeAgo)}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        `);
                     });
-                } else {
+                    logsDiv.removeClass('d-none');
+                }
+
+                if (!invites.length && !logs.length) {
                     $('.logs-empty-div').removeClass('d-none');
                 }
             },
-            error: function (err) {
-                console.error(err);
+            error: function () {
+                $('.logs-loading-div').addClass('d-none');
+                $('.logs-empty-div').removeClass('d-none');
             }
         });
     });

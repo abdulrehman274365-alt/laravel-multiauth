@@ -23,6 +23,82 @@
                     </a>
                 </li>
 
+                <li>
+                    <a href="{{ route('orders.index') }}" class="waves-effect">
+                        <i class="ri-file-list-3-line"></i>
+                        <span>Orders</span>
+                    </a>
+                </li>
+
+                @php
+                    $navWorkspace = session()->get('workspace');
+                    $canManageProjects = $navWorkspace && auth()->user()->role($navWorkspace->id) === 'owner';
+                @endphp
+                @if($canManageProjects)
+                    <li>
+                        <a href="{{ route('projects.index') }}" class="waves-effect">
+                            <i class="ri-folder-line"></i>
+                            <span>Projects</span>
+                        </a>
+                    </li>
+                @endif
+
+                @if(auth()->user()->user_type === 'owner')
+                    <li>
+                        <a href="{{ route('user.plan') }}" class="waves-effect">
+                            <i class="ri-vip-crown-line"></i>
+                            <span>My plan</span>
+                        </a>
+                    </li>
+                @endif
+
+                <li>
+                    <a href="javascript: void(0);" class="has-arrow waves-effect">
+                        <i class="ri-layout-grid-line"></i>
+                        <span>Workarea</span>
+                    </a>
+                    <ul class="sub-menu" aria-expanded="false">
+                        <!-- <li>
+                            <a href="{{ route('board.menu') }}">
+                                <i class="ri-layout-grid-line"></i>
+                                <span>Overview</span>
+                            </a>
+                        </li> -->
+                        <li>
+                            <a href="{{ route('board.index') }}">
+                                <i class="ri-layout-column-line"></i>
+                                <span>Board</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ route('board.create') }}">
+                                <i class="ri-add-line"></i>
+                                <span>New board area</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ route('tickets.index') }}">
+                                <i class="ri-file-list-line"></i>
+                                <span>Tickets</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ route('sprint.index') }}">
+                                <i class="ri-timer-line"></i>
+                                <span>Sprints</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ route('sprint.create') }}">
+                                <i class="ri-add-circle-line"></i>
+                                <span>New sprint</span>
+                            </a>
+                        </li>
+                    </ul>
+                </li>
+
+               
+
             </ul>
         </div>
         <!-- Sidebar -->

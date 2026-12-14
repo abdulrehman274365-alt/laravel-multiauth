@@ -22,4 +22,9 @@ class BoardArea extends Model
     {
         return $this->hasMany(Tickets::class, 'board_area_id');
     }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
 }

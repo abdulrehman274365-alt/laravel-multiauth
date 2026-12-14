@@ -16,10 +16,16 @@ class WorkspacesMiddleware
      */
     public function handle(Request $request, Closure $next)
     {
-        $workspace=session()->get('workspace');
-        if(!session()->has('workspace')){
+        if (!session()->has('workspace')) {
+
+            // Store intended URL manually
+            if (!session()->has('url.intended')) {
+                session(['url.intended' => url()->current()]);
+            }
+
             return redirect()->route('workspaces.index');
         }
+
         return $next($request);
     }
 }

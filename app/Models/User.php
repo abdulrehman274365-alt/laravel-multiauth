@@ -21,12 +21,20 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'pin_password',
+        'use_pin_password',
         'user_type',
+        'plan_id',
         'profile_image',
+        'bg_image',
+        'bg_color',
         'gender',
         'status',
+        'is_registered',
         'employe_number',
         'phone',
+        'country',
+        'city',
         'address',
         'id_card',
     ];
@@ -38,6 +46,7 @@ class User extends Authenticatable
      */
     protected $hidden = [
         'password',
+        'pin_password',
         'remember_token',
     ];
 
@@ -48,11 +57,28 @@ class User extends Authenticatable
      */
     protected $casts = [
         'email_verified_at' => 'datetime',
+        'is_registered' => 'boolean',
+        'use_pin_password' => 'boolean',
     ];
+
+    public function plan()
+    {
+        return $this->belongsTo(Plans::class, 'plan_id');
+    }
 
     public function activityLogs()
     {
         return $this->hasMany(ActivityLog::class, 'user_id', 'id');
+    }
+
+    public function sprints()
+    {
+        return $this->hasMany(Sprint::class, 'user_id', 'id');
+    }
+
+    public function tickets()
+    {
+        return $this->hasMany(Tickets::class, 'user_id', 'id');
     }
 
     public function dashboardSettings()
@@ -67,11 +93,23 @@ class User extends Authenticatable
             ->withTimestamps();
     }
 
+    public function workspaceInvites()
+    {
+        return $this->hasMany(WorkspaceInvite::class);
+    }
+
+    public function worksInAnotherWorkspace(int $workspaceId): bool
+    {
+        return $this->workspaces->contains(function ($workspace) use ($workspaceId) {
+            return (int) $workspace->id !== $workspaceId;
+        });
+    }
+
     public function role($workspaceId)
     {
         $relation = $this->workspaces()->where('workspace_id', $workspaceId)->first();
         return $relation ? $relation->pivot->role : null;
     }
-   
+
 
 }

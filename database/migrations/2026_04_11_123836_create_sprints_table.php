@@ -24,7 +24,7 @@ return new class extends Migration
 
             $table->boolean('is_started')->default(false);
             $table->unsignedBigInteger('action_by')->default(false);
-            $table->enum('status', ['start','stop', 'in_progress', 'completed'])->default('stop');
+            $table->enum('status', ['not_start','start','stop', 'in_progress', 'completed'])->default('not_start');
 
             $table->timestamps();
         });

@@ -32,6 +32,11 @@ class AuthenticatedSessionController extends Controller
     {
         $request->authenticate();
 
+        if ($request->boolean('remember')) {
+            config(['session.lifetime' => config('session.remember_lifetime')]);
+        }
+
+        $request->session()->forget(['isLocked', 'last_route']);
         $request->session()->regenerate();
         ActivityLogger::store([
             'model' => 'User',
@@ -47,7 +52,13 @@ class AuthenticatedSessionController extends Controller
             ],
 
         ]);
-        return redirect()->intended(RouteServiceProvider::WORKSPACES);
+        $intended = $request->session()->pull('url.intended');
+        $lockUrl = route('user.lock');
+        if (is_string($intended) && rtrim($intended, '/') !== rtrim($lockUrl, '/')) {
+            return redirect()->to($intended);
+        }
+
+        return redirect()->to(RouteServiceProvider::WORKSPACES);
     }
 
     /**
